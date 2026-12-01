@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Daily Plan — Calorie & Macro Calculator + AI Meal Scanner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            alabaster: '#F6F6F2',
+            charcoal: '#181B1A',
+            ink: '#171A19',
+            muted: '#686D6A',
+            hairline: '#E6E6E0',
+            forest: {
+              DEFAULT: '#186343',
+              hover: '#135136',
+              light: '#EBF4EF',
+            },
+            macro: {
+              protein: '#2563EB',
+              carbs: '#D97706',
+              fat: '#7C3AED',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F6F6F2;
+      color: #171A19;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom minimalist range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #E6E6E0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -7px;
+      background-color: #186343;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(24, 27, 26, 0.22);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background-color: #135136;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #E6E6E0;
+    }
+    input[type="range"]::-moz-range-thumb {
+      background-color: #186343;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(24, 27, 26, 0.22);
+    }
+    /* Smooth subtle fade for step transitions */
+    .view-panel {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-forest/15 selection:text-forest">
+
+  <!-- Top Minimalist Segmented Navigation Pill Bar -->
+  <header class="sticky top-0 z-30 bg-alabaster/90 backdrop-blur-md border-b border-hairline/80">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- 3-Way Segmented Pill Switcher -->
+      <nav aria-label="Primary navigation" class="w-full grid grid-cols-3 bg-[#ECECE6] p-1 rounded-full border border-hairline">
+        <button id="navStep1Btn" type="button" class="py-1.5 px-2.5 rounded-full text-xs font-semibold text-muted hover:text-ink transition-all truncate">
+          1. Details
+        </button>
+        <button id="navStep2Btn" type="button" class="py-1.5 px-2.5 rounded-full text-xs font-semibold bg-white text-ink shadow-sm transition-all truncate">
+          2. Daily Plan
+        </button>
+        <button id="navScannerBtn" type="button" class="py-1.5 px-2.5 rounded-full text-xs font-semibold text-muted hover:text-ink transition-all inline-flex items-center justify-center gap-1.5 truncate">
+          <span>Meal Scanner</span>
+          <span id="navLoggedCount" class="hidden px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-forest text-white tabular-nums">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Centered Mobile-First Container -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-5 pt-5 pb-10">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: STEP 1 OF 2 — YOUR DETAILS & GOAL INPUTS                    -->
+    <!-- =================================================================== -->
+    <section id="viewStep1" class="hidden view-panel space-y-5">
+      <!-- Header Eyebrow & Title -->
+      <div>
+        <p class="text-xs font-semibold tracking-wide text-forest">Step 1 of 2</p>
+        <h1 class="text-[28px] font-extrabold tracking-tight text-ink leading-tight mt-1">Your details &amp; goal</h1>
+        <p class="text-xs text-muted mt-1">Adjust your body metrics, timeline, and activity level.</p>
+      </div>
+
+      <!-- Card 1: Profile & Body Metrics -->
+      <div class="bg-white rounded-[22px] border border-hairline p-5 space-y-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <!-- Biological Sex & Age -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-medium text-muted mb-2">Biological sex</label>
+            <div class="grid grid-cols-2 bg-alabaster p-1 rounded-xl border border-hairline">
+              <button type="button" data-gender="male" class="gender-btn py-2 rounded-lg text-xs font-semibold bg-white text-ink shadow-xs transition">
+                Male
+              </button>
+              <button type="button" data-gender="female" class="gender-btn py-2 rounded-lg text-xs font-semibold text-muted hover:text-ink transition">
+                Female
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="ageInput" class="block text-xs font-medium text-muted mb-2">Age</label>
+            <div class="relative">
+              <input id="ageInput" type="number" min="15" max="85" value="25" class="w-full px-3.5 py-2 rounded-xl border border-hairline bg-alabaster/70 text-ink font-semibold text-sm tabular-nums focus:outline-none focus:border-forest focus:bg-white transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">yrs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Height (ft/in or cm toggle) -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-medium text-muted">Height</label>
+            <div class="inline-flex bg-alabaster p-0.5 rounded-lg border border-hairline text-[11px] font-semibold">
+              <button type="button" id="unitImperialBtn" class="px-2.5 py-0.5 rounded-md bg-white text-ink shadow-xs transition">ft / in</button>
+              <button type="button" id="unitMetricBtn" class="px-2.5 py-0.5 rounded-md text-muted transition">cm</button>
+            </div>
+          </div>
+
+          <div id="imperialHeightGroup" class="grid grid-cols-2 gap-3">
+            <div class="relative">
+              <input id="heightFt" type="number" min="4" max="7" value="5" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-alabaster/70 text-ink font-semibold text-sm tabular-nums focus:outline-none focus:border-forest focus:bg-white transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">ft</span>
+            </div>
+            <div class="relative">
+              <input id="heightIn" type="number" min="0" max="11" value="6" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-alabaster/70 text-ink font-semibold text-sm tabular-nums focus:outline-none focus:border-forest focus:bg-white transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">in</span>
+            </div>
+          </div>
+
+          <div id="metricHeightGroup" class="hidden relative">
+            <input id="heightCm" type="number" min="120" max="230" value="168" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-alabaster/70 text-ink font-semibold text-sm tabular-nums focus:outline-none focus:border-forest focus:bg-white transition" />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">cm</span>
+          </div>
+          <p id="heightConversionHint" class="text-[11px] text-muted mt-1.5">Equivalent to 167.6 cm</p>
+        </div>
+
+        <!-- Current & Target Weight -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label for="currentWeight" class="block text-xs font-medium text-muted mb-2">Current weight</label>
+            <div class="relative">
+              <input id="currentWeight" type="number" step="0.5" min="35" max="250" value="85" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-alabaster/70 text-ink font-bold text-base tabular-nums focus:outline-none focus:border-forest focus:bg-white transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">kg</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="targetWeight" class="block text-xs font-medium text-muted mb-2">Target weight</label>
+            <div class="relative">
+              <input id="targetWeight" type="number" step="0.5" min="35" max="250" value="75" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-alabaster/70 text-forest font-bold text-base tabular-nums focus:outline-none focus:border-forest focus:bg-white transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted">kg</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Timeline & Activity Level -->
+      <div class="bg-white rounded-[22px] border border-hairline p-5 space-y-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <!-- Target Timeline Slider -->
+        <div>
+          <div class="flex items-baseline justify-between mb-2">
+            <label for="timelineSlider" class="text-xs font-medium text-muted">Target timeline</label>
+            <div class="text-right tabular-nums">
+              <span id="timelineWeeksLabel" class="text-sm font-bold text-forest">12 weeks</span>
+              <span id="timelineMonthsLabel" class="text-xs text-muted ml-1">(~3.0 mos)</span>
+            </div>
+          </div>
+          <input id="timelineSlider" type="range" min="4" max="52" step="1" value="12" class="w-full my-1.5" />
+          <div class="flex justify-between text-[11px] text-muted mt-1 tabular-nums">
+            <span>4 wks</span>
+            <span>12 wks</span>
+            <span>26 wks</span>
+            <span>52 wks</span>
+          </div>
+        </div>
+
+        <!-- Live Pace Indicator Pill -->
+        <div id="step1PacePill" class="px-3.5 py-2.5 rounded-xl bg-alabaster border border-hairline flex items-center justify-between text-xs">
+          <span class="text-muted font-medium">Estimated weekly pace</span>
+          <span id="step1PaceValue" class="font-bold text-ink tabular-nums">0.83 kg / week</span>
+        </div>
+
+        <!-- Activity Level -->
+        <div>
+          <label for="activitySelect" class="block text-xs font-medium text-muted mb-2">Activity level</label>
+          <select id="activitySelect" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-alabaster/70 text-ink text-sm font-medium focus:outline-none focus:border-forest focus:bg-white transition">
+            <option value="1.2">Sedentary — Desk job, minimal exercise</option>
+            <option value="1.375">Light — Light workouts 1–3 days/week</option>
+            <option value="1.55" selected>Moderate — Training 3–5 days/week</option>
+            <option value="1.725">Active — Intense training 6–7 days/week</option>
+          </select>
+        </div>
+
+        <!-- Macro Split Style Preset -->
+        <div>
+          <label class="block text-xs font-medium text-muted mb-2">Macro distribution</label>
+          <div class="grid grid-cols-2 gap-2.5" id="presetContainer">
+            <button type="button" data-preset="high_protein" class="preset-btn text-left p-3 rounded-2xl border-2 border-forest bg-forest-light/60 transition">
+              <div class="text-xs font-bold text-ink">High-Protein Cut</div>
+              <div class="text-[11px] text-muted mt-0.5 tabular-nums">34% P · 38% C · 28% F</div>
+            </button>
+            <button type="button" data-preset="balanced" class="preset-btn text-left p-3 rounded-2xl border border-hairline bg-white hover:bg-alabaster/60 transition">
+              <div class="text-xs font-bold text-ink">Balanced Standard</div>
+              <div class="text-[11px] text-muted mt-0.5 tabular-nums">30% P · 45% C · 25% F</div>
+            </button>
+            <button type="button" data-preset="vegetarian" class="preset-btn text-left p-3 rounded-2xl border border-hairline bg-white hover:bg-alabaster/60 transition">
+              <div class="text-xs font-bold text-ink">Vegetarian High-P</div>
+              <div class="text-[11px] text-muted mt-0.5 tabular-nums">32% P · 43% C · 25% F</div>
+            </button>
+            <button type="button" data-preset="low_carb" class="preset-btn text-left p-3 rounded-2xl border border-hairline bg-white hover:bg-alabaster/60 transition">
+              <div class="text-xs font-bold text-ink">Lower Carb</div>
+              <div class="text-[11px] text-muted mt-0.5 tabular-nums">38% P · 22% C · 40% F</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1 Bottom Action Buttons -->
+      <div class="grid grid-cols-5 gap-3 pt-1">
+        <button id="resetDefaultsBtn" type="button" class="col-span-2 py-3.5 px-4 rounded-2xl bg-white border border-hairline text-ink font-semibold text-sm hover:bg-alabaster transition">
+          Reset
+        </button>
+        <button id="calculatePlanBtn" type="button" class="col-span-3 py-3.5 px-4 rounded-2xl bg-forest hover:bg-forest-hover text-white font-semibold text-sm shadow-xs transition">
+          View daily plan
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: STEP 2 OF 2 — YOUR DAILY PLAN (REFERENCE SCREENSHOT LAYOUT) -->
+    <!-- =================================================================== -->
+    <section id="viewStep2" class="view-panel space-y-6">
+      <!-- Eyebrow & Heading -->
+      <div class="flex items-end justify-between">
+        <div>
+          <p class="text-xs font-semibold tracking-wide text-forest">Step 2 of 2</p>
+          <h1 class="text-[30px] font-extrabold tracking-tight text-ink leading-tight mt-1">Your daily plan</h1>
+        </div>
+        <span id="planSavedBadge" class="hidden mb-1 px-2.5 py-1 rounded-full bg-forest-light text-forest text-[11px] font-semibold">
+          Saved
+        </span>
+      </div>
+
+      <!-- Hero Dark Charcoal Card (#181B1A) -->
+      <div class="bg-charcoal text-white rounded-[26px] p-6 sm:p-7 shadow-[0_10px_28px_-10px_rgba(24,27,26,0.35)]">
+        <div class="flex items-center justify-between gap-2">
+          <p id="heroGoalEyebrow" class="text-[13px] font-medium text-[#A3A8A5]">Daily target to lose fat</p>
+          <span id="heroPacePill" class="px-2.5 py-0.5 rounded-full bg-white/10 text-[#D4D8D5] text-[11px] font-medium tabular-nums">
+            -0.83 kg/wk
+          </span>
+        </div>
+
+        <div class="mt-2.5 mb-3 flex items-baseline gap-2">
+          <span id="heroTargetCalories" class="text-[46px] sm:text-[52px] font-extrabold tracking-tight leading-none tabular-nums">1,700</span>
+          <span class="text-lg font-medium text-[#A3A8A5]">kcal</span>
+        </div>
+
+        <p id="heroSubtitle" class="text-[13px] text-[#A3A8A5] tabular-nums">
+          Maintenance 2,550 kcal · 850 kcal deficit
+        </p>
+      </div>
+
+      <!-- Subtle Pace Advisory Notice (only shown if pace is aggressive) -->
+      <div id="paceAdvisoryCard" class="hidden rounded-2xl bg-amber-50/90 border border-amber-200/80 px-4 py-3 text-xs text-amber-900 leading-relaxed">
+        <span id="paceAdvisoryText"></span>
+      </div>
+
+      <!-- Macro Split Section -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[15px] font-bold text-ink">Macro split</h2>
+          <span id="proteinRatioHint" class="text-xs font-medium text-muted tabular-nums">1.7g protein / kg</span>
+        </div>
+
+        <!-- Segmented Horizontal Pill Bar (Cobalt Blue, Warm Amber, Rich Purple) -->
+        <div class="w-full h-3 flex gap-1 rounded-full overflow-hidden">
+          <div id="macroBarProtein" style="width: 34%" class="h-full bg-macro-protein rounded-full transition-all duration-300"></div>
+          <div id="macroBarCarbs" style="width: 38%" class="h-full bg-macro-carbs rounded-full transition-all duration-300"></div>
+          <div id="macroBarFat" style="width: 28%" class="h-full bg-macro-fat rounded-full transition-all duration-300"></div>
+        </div>
+
+        <!-- 3 Side-by-Side White Macro Cards -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+          <!-- Protein Card -->
+          <div class="bg-white rounded-[20px] border border-hairline p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-macro-protein shrink-0"></span>
+              <span>Protein</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline">
+              <span id="cardProteinGrams" class="text-2xl sm:text-[26px] font-extrabold text-ink tracking-tight tabular-nums">145</span>
+              <span class="text-xs font-semibold text-muted ml-0.5">g</span>
+            </div>
+            <p id="cardProteinMeta" class="text-[11px] text-muted mt-1.5 leading-snug tabular-nums">
+              34% · 580 kcal
+            </p>
+          </div>
+
+          <!-- Carbs Card -->
+          <div class="bg-white rounded-[20px] border border-hairline p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-macro-carbs shrink-0"></span>
+              <span>Carbs</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline">
+              <span id="cardCarbsGrams" class="text-2xl sm:text-[26px] font-extrabold text-ink tracking-tight tabular-nums">162</span>
+              <span class="text-xs font-semibold text-muted ml-0.5">g</span>
+            </div>
+            <p id="cardCarbsMeta" class="text-[11px] text-muted mt-1.5 leading-snug tabular-nums">
+              38% · 646 kcal
+            </p>
+          </div>
+
+          <!-- Fat Card -->
+          <div class="bg-white rounded-[20px] border border-hairline p-3.5 sm:p-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-macro-fat shrink-0"></span>
+              <span>Fat</span>
+            </div>
+            <div class="mt-2.5 flex items-baseline">
+              <span id="cardFatGrams" class="text-2xl sm:text-[26px] font-extrabold text-ink tracking-tight tabular-nums">53</span>
+              <span class="text-xs font-semibold text-muted ml-0.5">g</span>
+            </div>
+            <p id="cardFatMeta" class="text-[11px] text-muted mt-1.5 leading-snug tabular-nums">
+              28% · 476 kcal
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grouped White Metrics List Card -->
+      <div class="bg-white rounded-[22px] border border-hairline divide-y divide-hairline px-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div class="py-3.5 flex items-center justify-between text-sm">
+          <span class="text-muted font-medium">Basal metabolic rate</span>
+          <span id="listBmrValue" class="font-bold text-ink tabular-nums">1,680 kcal</span>
+        </div>
+        <div class="py-3.5 flex items-center justify-between text-sm">
+          <span id="listMaintenanceLabel" class="text-muted font-medium">Maintenance (moderate)</span>
+          <span id="listMaintenanceValue" class="font-bold text-ink tabular-nums">2,550 kcal</span>
+        </div>
+        <div class="py-3.5 flex items-center justify-between text-sm">
+          <span class="text-muted font-medium">Fiber guideline</span>
+          <span id="listFiberValue" class="font-bold text-ink tabular-nums">28 g</span>
+        </div>
+        <div class="py-3.5 flex items-center justify-between text-sm">
+          <span class="text-muted font-medium">Hydration target</span>
+          <span id="listWaterValue" class="font-bold text-ink tabular-nums">3.0 – 3.4 L</span>
+        </div>
+        <div class="py-3.5 flex items-center justify-between text-sm">
+          <span id="listGoalWeightLabel" class="text-muted font-medium">Target 75 kg by</span>
+          <span id="listGoalDateValue" class="font-bold text-forest tabular-nums">Feb 23, 2027</span>
+        </div>
+      </div>
+
+      <!-- Bottom Dual Action Buttons (Exact Reference Layout) -->
+      <div class="grid grid-cols-2 gap-3.5 pt-2">
+        <button id="editDetailsBtn" type="button" class="py-3.5 px-5 rounded-2xl bg-white border border-hairline hover:bg-[#EFEFEA] text-ink font-semibold text-[15px] transition shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          Edit details
+        </button>
+        <button id="savePlanBtn" type="button" class="py-3.5 px-5 rounded-2xl bg-forest hover:bg-forest-hover text-white font-semibold text-[15px] transition shadow-xs">
+          Save plan
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: AI MEAL SCANNER & DAILY LOG                                 -->
+    <!-- =================================================================== -->
+    <section id="viewScanner" class="hidden view-panel space-y-5">
+      <!-- Header -->
+      <div class="flex items-end justify-between">
+        <div>
+          <p class="text-xs font-semibold tracking-wide text-forest">Nutrition Tracker</p>
+          <h1 class="text-[28px] font-extrabold tracking-tight text-ink leading-tight mt-1">AI Meal Scanner</h1>
+        </div>
+        <button id="clearLogBtn" type="button" class="text-xs font-semibold text-muted hover:text-rose-600 transition pb-1">
+          Clear log
+        </button>
+      </div>
+
+      <!-- Hero Dark Charcoal Card: Remaining Calories & Macro Progress -->
+      <div class="bg-charcoal text-white rounded-[26px] p-6 shadow-[0_10px_28px_-10px_rgba(24,27,26,0.35)] space-y-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-[#A3A8A5]">Remaining today</p>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="scanRemainingCal" class="text-[40px] font-extrabold tracking-tight leading-none tabular-nums">1,700</span>
+              <span class="text-sm font-medium text-[#A3A8A5]">kcal left</span>
+            </div>
+          </div>
+          <div class="text-right tabular-nums">
+            <span id="scanConsumedRatio" class="text-xs font-semibold text-[#D4D8D5]">0 / 1,700 kcal</span>
+            <p class="text-[11px] text-[#8A8F8C] mt-0.5">eaten today</p>
+          </div>
+        </div>
+
+        <!-- Overall Calorie Progress Track -->
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="scanCalProgressBar" style="width: 0%" class="h-full bg-[#34D399] rounded-full transition-all duration-300"></div>
+        </div>
+
+        <!-- 3 Mini Macro Progress Counters inside Hero Card -->
+        <div class="grid grid-cols-3 gap-3 pt-1 border-t border-white/10 text-xs tabular-nums">
+          <div>
+            <div class="flex items-center gap-1.5 text-[#A3A8A5]">
+              <span class="w-2 h-2 rounded-full bg-macro-protein"></span>
+              <span>Protein</span>
+            </div>
+            <p id="scanProProgress" class="font-bold text-white mt-1">0 / 145g</p>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5 text-[#A3A8A5]">
+              <span class="w-2 h-2 rounded-full bg-macro-carbs"></span>
+              <span>Carbs</span>
+            </div>
+            <p id="scanCarbProgress" class="font-bold text-white mt-1">0 / 162g</p>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5 text-[#A3A8A5]">
+              <span class="w-2 h-2 rounded-full bg-macro-fat"></span>
+              <span>Fat</span>
+            </div>
+            <p id="scanFatProgress" class="font-bold text-white mt-1">0 / 53g</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Photo & Text Meal Input Card -->
+      <div class="bg-white rounded-[22px] border border-hairline p-5 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <input id="mealPhotoInput" type="file" accept="image/*" class="hidden" />
+        <input id="mealCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+        <!-- Photo Dropzone / Preview -->
+        <div id="photoDropzone" class="rounded-2xl border border-dashed border-[#D5D5CE] bg-alabaster/70 p-4 text-center transition">
+          <div id="photoPlaceholder" class="py-3 space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-2xl bg-forest-light text-forest flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-ink">Snap or upload a meal photo</p>
+              <p class="text-[11px] text-muted mt-0.5">AI detects portions, ingredients &amp; hidden cooking oils</p>
+            </div>
+            <div class="flex items-center justify-center gap-2.5 pt-0.5">
+              <button id="openCameraBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-forest hover:bg-forest-hover text-white transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                </svg>
+                <span>Camera</span>
+              </button>
+              <button id="uploadGalleryBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-hairline hover:bg-alabaster text-ink transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Gallery</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="photoPreviewContainer" class="hidden relative">
+            <img id="mealPreviewImg" alt="Meal preview" class="w-full max-h-52 object-cover rounded-xl" />
+            <button id="removePhotoBtn" type="button" aria-label="Remove photo" class="absolute top-2 right-2 p-1.5 rounded-full bg-charcoal/80 hover:bg-charcoal text-white transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Text Description Input -->
+        <div>
+          <label for="mealDescriptionInput" class="block text-xs font-medium text-muted mb-1.5">Or describe your meal</label>
+          <textarea id="mealDescriptionInput" rows="2" placeholder="e.g., 100g soya chunks curry, 2 whole wheat rotis, 1 bowl curd" class="w-full px-3.5 py-2.5 rounded-xl border border-hairline bg-alabaster/70 text-ink text-sm focus:outline-none focus:border-forest focus:bg-white transition resize-none"></textarea>
+
+          <!-- Indian High-Protein & Vegetarian Quick Chips -->
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-sample="100g soya chunks curry, 2 whole wheat rotis, 1 bowl plain curd" class="sample-meal-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-alabaster hover:bg-[#EAEAE3] border border-hairline text-ink transition">
+              Soya curry &amp; 2 rotis
+            </button>
+            <button type="button" data-sample="150g paneer bhurji, 2 multigrain toasts, cucumber salad" class="sample-meal-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-alabaster hover:bg-[#EAEAE3] border border-hairline text-ink transition">
+              Paneer bhurji &amp; toast
+            </button>
+            <button type="button" data-sample="1 bowl masala oats with 200ml toned milk and 1 scoop whey protein" class="sample-meal-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-alabaster hover:bg-[#EAEAE3] border border-hairline text-ink transition">
+              Protein masala oats
+            </button>
+          </div>
+        </div>
+
+        <!-- Analyze CTA Button -->
+        <button id="analyzeMealBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-forest hover:bg-forest-hover text-white font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed">
+          <svg id="analyzeBtnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <svg id="analyzeSpinner" class="hidden animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span id="analyzeBtnText">Scan meal nutrition</span>
+        </button>
+
+        <div id="scannerErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+      </div>
+
+      <!-- AI Scan Result Card -->
+      <div id="scanResultCard" class="hidden bg-white rounded-[22px] border-2 border-forest/40 p-5 space-y-4 shadow-[0_4px_20px_-6px_rgba(24,99,67,0.12)]">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-forest">AI Nutrition Breakdown</p>
+            <h2 id="scanMealTitle" class="text-lg font-extrabold text-ink mt-0.5">Soya Chunks Curry &amp; Rotis</h2>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-alabaster border border-hairline text-xs font-bold text-ink tabular-nums shrink-0">
+            <span id="resCalories">540</span> kcal
+          </span>
+        </div>
+
+        <!-- Portion Multiplier Pills -->
+        <div class="flex items-center justify-between bg-alabaster p-1.5 rounded-xl border border-hairline">
+          <span class="text-xs font-medium text-muted pl-2">Portion size</span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-mult="0.5" class="portion-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted transition">0.5x</button>
+            <button type="button" data-mult="1" class="portion-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-ink shadow-xs transition">1x</button>
+            <button type="button" data-mult="1.5" class="portion-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted transition">1.5x</button>
+            <button type="button" data-mult="2" class="portion-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted transition">2x</button>
+          </div>
+        </div>
+
+        <!-- 4 Macro Summary Pills -->
+        <div class="grid grid-cols-4 gap-2 text-center tabular-nums">
+          <div class="p-2.5 rounded-2xl bg-alabaster border border-hairline">
+            <div class="flex items-center justify-center gap-1 text-[11px] font-medium text-muted">
+              <span class="w-2 h-2 rounded-full bg-macro-protein"></span> Protein
+            </div>
+            <div id="resProtein" class="text-base font-extrabold text-ink mt-1">42g</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-alabaster border border-hairline">
+            <div class="flex items-center justify-center gap-1 text-[11px] font-medium text-muted">
+              <span class="w-2 h-2 rounded-full bg-macro-carbs"></span> Carbs
+            </div>
+            <div id="resCarbs" class="text-base font-extrabold text-ink mt-1">58g</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-alabaster border border-hairline">
+            <div class="flex items-center justify-center gap-1 text-[11px] font-medium text-muted">
+              <span class="w-2 h-2 rounded-full bg-macro-fat"></span> Fat
+            </div>
+            <div id="resFats" class="text-base font-extrabold text-ink mt-1">14g</div>
+          </div>
+          <div class="p-2.5 rounded-2xl bg-alabaster border border-hairline">
+            <div class="text-[11px] font-medium text-muted">Fiber</div>
+            <div id="resFiber" class="text-base font-extrabold text-ink mt-1">11g</div>
+          </div>
+        </div>
+
+        <!-- Detected Food Items Breakdown -->
+        <div id="resItemsList" class="divide-y divide-hairline rounded-2xl border border-hairline overflow-hidden text-xs"></div>
+
+        <!-- Coach Note -->
+        <p id="resCoachTip" class="text-xs text-muted bg-forest-light/70 border border-forest/15 rounded-xl p-3 leading-relaxed"></p>
+
+        <!-- Add to Today's Log CTA -->
+        <button id="addToLogBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-forest hover:bg-forest-hover text-white font-semibold text-sm transition">
+          Add to today's log
+        </button>
+      </div>
+
+      <!-- Today's Meal Log Card -->
+      <div class="bg-white rounded-[22px] border border-hairline p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[15px] font-bold text-ink">Today's meal log</h2>
+          <span id="logFiberBadge" class="text-xs font-medium text-muted tabular-nums">Fiber: 0g</span>
+        </div>
+
+        <div id="emptyLogPlaceholder" class="py-6 text-center rounded-2xl bg-alabaster/70 border border-dashed border-hairline">
+          <p class="text-xs font-semibold text-ink">No meals logged yet</p>
+          <p class="text-[11px] text-muted mt-0.5">Scan a meal above to start tracking today's intake.</p>
+        </div>
+
+        <div id="loggedMealsList" class="divide-y divide-hairline"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Toast Feedback -->
+  <div id="toastBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-charcoal text-white text-xs font-semibold px-4 py-3 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+    <span class="w-2 h-2 rounded-full bg-[#34D399]"></span>
+    <span id="toastMessage">Plan saved!</span>
+  </div>
+
+  <script>
+    (function () {
+      // Default Profile: 5'6", 85kg -> 75kg in 12 weeks
+      const defaultState = {
+        gender: 'male',
+        age: 25,
+        heightUnit: 'imperial',
+        heightFt: 5,
+        heightIn: 6,
+        heightCm: 168,
+        currentWeight: 85,
+        targetWeight: 75,
+        timelineWeeks: 12,
+        activityMultiplier: 1.55,
+        preset: 'high_protein'
+      };
+
+      const macroPresets = {
+        high_protein: { p: 0.34, c: 0.38, f: 0.28, label: 'High-Protein Cut' },
+        balanced:     { p: 0.30, c: 0.45, f: 0.25, label: 'Balanced Standard' },
+        vegetarian:   { p: 0.32, c: 0.43, f: 0.25, label: 'Vegetarian High-P' },
+        low_carb:     { p: 0.38, c: 0.22, f: 0.40, label: 'Lower Carb' }
+      };
+
+      const activityShortNames = {
+        '1.2': 'sedentary',
+        '1.375': 'light',
+        '1.55': 'moderate',
+        '1.725': 'active'
+      };
+
+      // Load persisted state if user previously saved a plan
+      const PLAN_STORAGE_KEY = 'daily_macro_plan_state_v2';
+      let state = { ...defaultState };
+      let isPlanSaved = false;
+
+      try {
+        const savedStateRaw = localStorage.getItem(PLAN_STORAGE_KEY);
+        if (savedStateRaw) {
+          state = { ...defaultState, ...JSON.parse(savedStateRaw) };
+          isPlanSaved = true;
+        }
+      } catch (e) {
+        state = { ...defaultState };
+      }
+
+      // Current computed daily targets
+      let currentTargets = {
+        calories: 1700,
+        protein: 145,
+        carbs: 162,
+        fats: 53,
+        fiber: 28
+      };
+
+      // Scanner & Daily Log state
+      const todayLogKey = `daily_meal_log_${new Date().toISOString().slice(0, 10)}`;
+      let dailyFoodLog = [];
+      try {
+        const savedLog = localStorage.getItem(todayLogKey);
+        if (savedLog) dailyFoodLog = JSON.parse(savedLog);
+      } catch (e) {
+        dailyFoodLog = [];
+      }
+
+      let uploadedImageBase64 = null;
+      let uploadedImageMimeType = null;
+      let currentScanEstimate = null;
+      let selectedPortionMultiplier = 1;
+
+      // DOM Cache
+      const els = {
+        // Nav & Views
+        navStep1Btn: document.getElementById('navStep1Btn'),
+        navStep2Btn: document.getElementById('navStep2Btn'),
+        navScannerBtn: document.getElementById('navScannerBtn'),
+        navLoggedCount: document.getElementById('navLoggedCount'),
+        viewStep1: document.getElementById('viewStep1'),
+        viewStep2: document.getElementById('viewStep2'),
+        viewScanner: document.getElementById('viewScanner'),
+
+        // Step 1 Inputs
+        genderBtns: document.querySelectorAll('.gender-btn'),
+        ageInput: document.getElementById('ageInput'),
+        unitImperialBtn: document.getElementById('unitImperialBtn'),
+        unitMetricBtn: document.getElementById('unitMetricBtn'),
+        imperialHeightGroup: document.getElementById('imperialHeightGroup'),
+        metricHeightGroup: document.getElementById('metricHeightGroup'),
+        heightFt: document.getElementById('heightFt'),
+        heightIn: document.getElementById('heightIn'),
+        heightCm: document.getElementById('heightCm'),
+        heightConversionHint: document.getElementById('heightConversionHint'),
+        currentWeight: document.getElementById('currentWeight'),
+        targetWeight: document.getElementById('targetWeight'),
+        timelineSlider: document.getElementById('timelineSlider'),
+        timelineWeeksLabel: document.getElementById('timelineWeeksLabel'),
+        timelineMonthsLabel: document.getElementById('timelineMonthsLabel'),
+        step1PaceValue: document.getElementById('step1PaceValue'),
+        activitySelect: document.getElementById('activitySelect'),
+        presetBtns: document.querySelectorAll('.preset-btn'),
+        resetDefaultsBtn: document.getElementById('resetDefaultsBtn'),
+        calculatePlanBtn: document.getElementById('calculatePlanBtn'),
+
+        // Step 2 Outputs (Reference Screen)
+        planSavedBadge: document.getElementById('planSavedBadge'),
+        heroGoalEyebrow: document.getElementById('heroGoalEyebrow'),
+        heroPacePill: document.getElementById('heroPacePill'),
+        heroTargetCalories: document.getElementById('heroTargetCalories'),
+        heroSubtitle: document.getElementById('heroSubtitle'),
+        paceAdvisoryCard: document.getElementById('paceAdvisoryCard'),
+        paceAdvisoryText: document.getElementById('paceAdvisoryText'),
+        proteinRatioHint: document.getElementById('proteinRatioHint'),
+        macroBarProtein: document.getElementById('macroBarProtein'),
+        macroBarCarbs: document.getElementById('macroBarCarbs'),
+        macroBarFat: document.getElementById('macroBarFat'),
+        cardProteinGrams: document.getElementById('cardProteinGrams'),
+        cardProteinMeta: document.getElementById('cardProteinMeta'),
+        cardCarbsGrams: document.getElementById('cardCarbsGrams'),
+        cardCarbsMeta: document.getElementById('cardCarbsMeta'),
+        cardFatGrams: document.getElementById('cardFatGrams'),
+        cardFatMeta: document.getElementById('cardFatMeta'),
+        listBmrValue: document.getElementById('listBmrValue'),
+        listMaintenanceLabel: document.getElementById('listMaintenanceLabel'),
+        listMaintenanceValue: document.getElementById('listMaintenanceValue'),
+        listFiberValue: document.getElementById('listFiberValue'),
+        listWaterValue: document.getElementById('listWaterValue'),
+        listGoalWeightLabel: document.getElementById('listGoalWeightLabel'),
+        listGoalDateValue: document.getElementById('listGoalDateValue'),
+        editDetailsBtn: document.getElementById('editDetailsBtn'),
+        savePlanBtn: document.getElementById('savePlanBtn'),
+
+        // Meal Scanner
+        clearLogBtn: document.getElementById('clearLogBtn'),
+        scanRemainingCal: document.getElementById('scanRemainingCal'),
+        scanConsumedRatio: document.getElementById('scanConsumedRatio'),
+        scanCalProgressBar: document.getElementById('scanCalProgressBar'),
+        scanProProgress: document.getElementById('scanProProgress'),
+        scanCarbProgress: document.getElementById('scanCarbProgress'),
+        scanFatProgress: document.getElementById('scanFatProgress'),
+        mealPhotoInput: document.getElementById('mealPhotoInput'),
+        mealCameraInput: document.getElementById('mealCameraInput'),
+        openCameraBtn: document.getElementById('openCameraBtn'),
+        uploadGalleryBtn: document.getElementById('uploadGalleryBtn'),
+        photoPlaceholder: document.getElementById('photoPlaceholder'),
+        photoPreviewContainer: document.getElementById('photoPreviewContainer'),
+        mealPreviewImg: document.getElementById('mealPreviewImg'),
+        removePhotoBtn: document.getElementById('removePhotoBtn'),
+        mealDescriptionInput: document.getElementById('mealDescriptionInput'),
+        sampleMealChips: document.querySelectorAll('.sample-meal-chip'),
+        analyzeMealBtn: document.getElementById('analyzeMealBtn'),
+        analyzeBtnIcon: document.getElementById('analyzeBtnIcon'),
+        analyzeSpinner: document.getElementById('analyzeSpinner'),
+        analyzeBtnText: document.getElementById('analyzeBtnText'),
+        scannerErrorBox: document.getElementById('scannerErrorBox'),
+        scanResultCard: document.getElementById('scanResultCard'),
+        scanMealTitle: document.getElementById('scanMealTitle'),
+        portionBtns: document.querySelectorAll('.portion-btn'),
+        resCalories: document.getElementById('resCalories'),
+        resProtein: document.getElementById('resProtein'),
+        resCarbs: document.getElementById('resCarbs'),
+        resFats: document.getElementById('resFats'),
+        resFiber: document.getElementById('resFiber'),
+        resItemsList: document.getElementById('resItemsList'),
+        resCoachTip: document.getElementById('resCoachTip'),
+        addToLogBtn: document.getElementById('addToLogBtn'),
+        logFiberBadge: document.getElementById('logFiberBadge'),
+        emptyLogPlaceholder: document.getElementById('emptyLogPlaceholder'),
+        loggedMealsList: document.getElementById('loggedMealsList'),
+
+        // Toast
+        toastBanner: document.getElementById('toastBanner'),
+        toastMessage: document.getElementById('toastMessage')
+      };
+
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.toastBanner.classList.remove('translate-y-24', 'opacity-0');
+        setTimeout(() => {
+          els.toastBanner.classList.add('translate-y-24', 'opacity-0');
+        }, 2400);
+      }
+
+      // View Switcher ('step1' | 'step2' | 'scanner')
+      function switchView(viewName) {
+        els.viewStep1.classList.toggle('hidden', viewName !== 'step1');
+        els.viewStep2.classList.toggle('hidden', viewName !== 'step2');
+        els.viewScanner.classList.toggle('hidden', viewName !== 'scanner');
+
+        const activePill = 'py-1.5 px-2.5 rounded-full text-xs font-semibold bg-white text-ink shadow-xs transition-all truncate';
+        const inactivePill = 'py-1.5 px-2.5 rounded-full text-xs font-semibold text-muted hover:text-ink transition-all truncate';
+
+        els.navStep1Btn.className = viewName === 'step1' ? activePill : inactivePill;
+        els.navStep2Btn.className = viewName === 'step2' ? activePill : inactivePill;
+        els.navScannerBtn.className = (viewName === 'scanner' ? activePill : inactivePill) + ' inline-flex items-center justify-center gap-1.5';
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      els.navStep1Btn.addEventListener('click', () => switchView('step1'));
+      els.navStep2Btn.addEventListener('click', () => switchView('step2'));
+      els.navScannerBtn.addEventListener('click', () => {
+        updateScannerDashboard();
+        switchView('scanner');
+      });
+
+      els.editDetailsBtn.addEventListener('click', () => switchView('step1'));
+      els.calculatePlanBtn.addEventListener('click', () => {
+        recalculate();
+        switchView('step2');
+      });
+
+      els.savePlanBtn.addEventListener('click', () => {
+        recalculate();
+        try {
+          localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        isPlanSaved = true;
+        els.planSavedBadge.classList.remove('hidden');
+        showToast('Daily plan saved & synced with Meal Scanner!');
+      });
+
+      // Helper: Height in cm
+      function getEffectiveHeightCm() {
+        if (state.heightUnit === 'imperial') {
+          const ft = Math.max(3, Math.min(8, Number(state.heightFt) || 5));
+          const inches = Math.max(0, Math.min(11, Number(state.heightIn) || 0));
+          return (ft * 12 + inches) * 2.54;
+        }
+        return Math.max(100, Math.min(250, Number(state.heightCm) || 168));
+      }
+
+      function getGoalDateString(weeks) {
+        const d = new Date();
+        d.setDate(d.getDate() + weeks * 7);
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      // Sync input controls to match state
+      function syncInputsFromState() {
+        els.ageInput.value = state.age;
+        els.heightFt.value = state.heightFt;
+        els.heightIn.value = state.heightIn;
+        els.heightCm.value = state.heightCm;
+        els.currentWeight.value = state.currentWeight;
+        els.targetWeight.value = state.targetWeight;
+        els.timelineSlider.value = state.timelineWeeks;
+        els.activitySelect.value = String(state.activityMultiplier);
+
+        els.genderBtns.forEach(b => {
+          const active = b.dataset.gender === state.gender;
+          b.className = active
+            ? 'gender-btn py-2 rounded-lg text-xs font-semibold bg-white text-ink shadow-xs transition'
+            : 'gender-btn py-2 rounded-lg text-xs font-semibold text-muted hover:text-ink transition';
+        });
+
+        const isImp = state.heightUnit === 'imperial';
+        els.imperialHeightGroup.classList.toggle('hidden', !isImp);
+        els.metricHeightGroup.classList.toggle('hidden', isImp);
+        els.unitImperialBtn.className = isImp
+          ? 'px-2.5 py-0.5 rounded-md bg-white text-ink shadow-xs transition'
+          : 'px-2.5 py-0.5 rounded-md text-muted transition';
+        els.unitMetricBtn.className = !isImp
+          ? 'px-2.5 py-0.5 rounded-md bg-white text-ink shadow-xs transition'
+          : 'px-2.5 py-0.5 rounded-md text-muted transition';
+
+        els.presetBtns.forEach(b => {
+          const selected = b.dataset.preset === state.preset;
+          b.className = selected
+            ? 'preset-btn text-left p-3 rounded-2xl border-2 border-forest bg-forest-light/60 transition'
+            : 'preset-btn text-left p-3 rounded-2xl border border-hairline bg-white hover:bg-alabaster/60 transition';
+        });
+
+        if (isPlanSaved) {
+          els.planSavedBadge.classList.remove('hidden');
+        }
+      }
+
+      // Core Calculation Engine
+      function recalculate() {
+        const age = Math.max(15, Math.min(90, Number(state.age) || 25));
+        const heightCm = getEffectiveHeightCm();
+        const currentWeight = Math.max(35, Math.min(250, Number(state.currentWeight) || 85));
+        const targetWeight = Math.max(35, Math.min(250, Number(state.targetWeight) || 75));
+        const weeks = Math.max(4, Math.min(52, Number(state.timelineWeeks) || 12));
+        const activity = Number(state.activityMultiplier) || 1.55;
+
+        // Height hint
+        if (state.heightUnit === 'imperial') {
+          els.heightConversionHint.textContent = `Equivalent to ${heightCm.toFixed(1)} cm`;
+        } else {
+          const totalIn = heightCm / 2.54;
+          els.heightConversionHint.textContent = `Equivalent to ${Math.floor(totalIn / 12)}'${Math.round(totalIn % 12)}"`;
+        }
+
+        // Timeline labels
+        els.timelineWeeksLabel.textContent = `${weeks} week${weeks > 1 ? 's' : ''}`;
+        els.timelineMonthsLabel.textContent = `(~${(weeks / 4.345).toFixed(1)} mos)`;
+
+        // 1. Mifflin-St Jeor BMR
+        let bmr = (10 * currentWeight) + (6.25 * heightCm) - (5 * age);
+        bmr += state.gender === 'male' ? 5 : -161;
+        bmr = Math.round(bmr);
+
+        // 2. Maintenance TDEE
+        const tdee = Math.round(bmr * activity);
+
+        // 3. Weight Goal Delta (1 kg ≈ 7,700 kcal)
+        const weightDiff = targetWeight - currentWeight;
+        const dailyKcalDelta = Math.round((weightDiff * 7700) / (weeks * 7));
+        const weeklyPace = Math.abs(weightDiff / weeks);
+
+        const minSafeCalories = state.gender === 'male' ? 1500 : 1200;
+        const rawTargetCalories = tdee + dailyKcalDelta;
+        const targetCalories = Math.max(900, rawTargetCalories);
+
+        // Step 1 pace pill
+        if (weightDiff === 0) {
+          els.step1PaceValue.textContent = 'Maintain weight';
+        } else {
+          const sign = weightDiff > 0 ? '+' : '-';
+          els.step1PaceValue.textContent = `${sign}${weeklyPace.toFixed(2)} kg / week`;
+        }
+
+        // Hero Dark Charcoal Card Updates
+        if (weightDiff < 0) {
+          els.heroGoalEyebrow.textContent = 'Daily target to lose fat';
+          els.heroPacePill.textContent = `-${weeklyPace.toFixed(2)} kg/wk`;
+          els.heroSubtitle.textContent = `Maintenance ${tdee.toLocaleString()} kcal · ${Math.abs(dailyKcalDelta).toLocaleString()} kcal deficit`;
+        } else if (weightDiff > 0) {
+          els.heroGoalEyebrow.textContent = 'Daily target to gain lean mass';
+          els.heroPacePill.textContent = `+${weeklyPace.toFixed(2)} kg/wk`;
+          els.heroSubtitle.textContent = `Maintenance ${tdee.toLocaleString()} kcal · +${dailyKcalDelta.toLocaleString()} kcal surplus`;
+        } else {
+          els.heroGoalEyebrow.textContent = 'Daily target to maintain weight';
+          els.heroPacePill.textContent = '0.00 kg/wk';
+          els.heroSubtitle.textContent = `Maintenance ${tdee.toLocaleString()} kcal · 0 kcal balance`;
+        }
+
+        els.heroTargetCalories.textContent = targetCalories.toLocaleString();
+
+        // Pace advisory notice (only shown when pace is aggressive or below safe floor)
+        if (weightDiff < 0 && (rawTargetCalories < minSafeCalories || weeklyPace > 1.0)) {
+          els.paceAdvisoryCard.classList.remove('hidden');
+          const suggestedWeeks = Math.ceil(Math.abs(weightDiff) / 0.75);
+          els.paceAdvisoryText.textContent = `Pace alert: ${weeklyPace.toFixed(2)} kg/wk is an aggressive cut. Extending your timeline to ~${suggestedWeeks} weeks helps protect muscle and energy.`;
+        } else {
+          els.paceAdvisoryCard.classList.add('hidden');
+        }
+
+        // Macros Calculation
+        const split = macroPresets[state.preset] || macroPresets.high_protein;
+        const pKcal = Math.round(targetCalories * split.p);
+        const cKcal = Math.round(targetCalories * split.c);
+        const fKcal = Math.round(targetCalories * split.f);
+
+        const pGrams = Math.round(pKcal / 4);
+        const cGrams = Math.round(cKcal / 4);
+        const fGrams = Math.round(fKcal / 9);
+
+        const pPct = Math.round(split.p * 100);
+        const cPct = Math.round(split.c * 100);
+        const fPct = Math.round(split.f * 100);
+
+        els.proteinRatioHint.textContent = `${(pGrams / currentWeight).toFixed(1)}g protein / kg`;
+
+        els.macroBarProtein.style.width = `${pPct}%`;
+        els.macroBarCarbs.style.width = `${cPct}%`;
+        els.macroBarFat.style.width = `${fPct}%`;
+
+        els.cardProteinGrams.textContent = pGrams;
+        els.cardProteinMeta.textContent = `${pPct}% · ${pKcal} kcal`;
+
+        els.cardCarbsGrams.textContent = cGrams;
+        els.cardCarbsMeta.textContent = `${cPct}% · ${cKcal} kcal`;
+
+        els.cardFatGrams.textContent = fGrams;
+        els.cardFatMeta.textContent = `${fPct}% · ${fKcal} kcal`;
+
+        // Grouped Metrics List Card
+        const fiberGrams = Math.max(25, Math.round((targetCalories / 1000) * 14));
+        const waterMin = (currentWeight * 0.035).toFixed(1);
+        const waterMax = (currentWeight * 0.04).toFixed(1);
+        const actLabel = activityShortNames[String(activity)] || 'moderate';
+
+        els.listBmrValue.textContent = `${bmr.toLocaleString()} kcal`;
+        els.listMaintenanceLabel.textContent = `Maintenance (${actLabel})`;
+        els.listMaintenanceValue.textContent = `${tdee.toLocaleString()} kcal`;
+        els.listFiberValue.textContent = `${fiberGrams} g`;
+        els.listWaterValue.textContent = `${waterMin} – ${waterMax} L`;
+        els.listGoalWeightLabel.textContent = `Target ${targetWeight} kg by`;
+        els.listGoalDateValue.textContent = getGoalDateString(weeks);
+
+        // Sync Targets to Scanner
+        currentTargets = {
+          calories: targetCalories,
+          protein: pGrams,
+          carbs: cGrams,
+          fats: fGrams,
+          fiber: fiberGrams
+        };
+        updateScannerDashboard();
+      }
+
+      // Bind Step 1 Inputs
+      els.genderBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.gender = btn.dataset.gender;
+          syncInputsFromState();
+          recalculate();
+        });
+      });
+
+      els.unitImperialBtn.addEventListener('click', () => {
+        if (state.heightUnit === 'imperial') return;
+        const totalIn = Math.round((Number(els.heightCm.value) || 168) / 2.54);
+        state.heightFt = Math.floor(totalIn / 12);
+        state.heightIn = totalIn % 12;
+        state.heightUnit = 'imperial';
+        syncInputsFromState();
+        recalculate();
+      });
+
+      els.unitMetricBtn.addEventListener('click', () => {
+        if (state.heightUnit === 'metric') return;
+        state.heightCm = Math.round(getEffectiveHeightCm());
+        state.heightUnit = 'metric';
+        syncInputsFromState();
+        recalculate();
+      });
+
+      [
+        [els.ageInput, 'age'],
+        [els.heightFt, 'heightFt'],
+        [els.heightIn, 'heightIn'],
+        [els.heightCm, 'heightCm'],
+        [els.currentWeight, 'currentWeight'],
+        [els.targetWeight, 'targetWeight'],
+        [els.timelineSlider, 'timelineWeeks'],
+        [els.activitySelect, 'activityMultiplier']
+      ].forEach(([el, key]) => {
+        el.addEventListener('input', () => {
+          state[key] = el.value;
+          recalculate();
+        });
+      });
+
+      els.presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.preset = btn.dataset.preset;
+          syncInputsFromState();
+          recalculate();
+        });
+      });
+
+      els.resetDefaultsBtn.addEventListener('click', () => {
+        state = { ...defaultState };
+        isPlanSaved = false;
+        els.planSavedBadge.classList.add('hidden');
+        try {
+          localStorage.removeItem(PLAN_STORAGE_KEY);
+        } catch (e) {}
+        syncInputsFromState();
+        recalculate();
+        showToast('Reset to 5\'6", 85kg → 75kg (12 weeks)');
+      });
+
+      // ===================================================================
+      // AI MEAL SCANNER & GEMINI API INTEGRATION
+      // ===================================================================
+      els.openCameraBtn.addEventListener('click', () => els.mealCameraInput.click());
+      els.uploadGalleryBtn.addEventListener('click', () => els.mealPhotoInput.click());
+
+      function handleImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        els.scannerErrorBox.classList.add('hidden');
+
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 1024;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            uploadedImageBase64 = dataUrl.split(',')[1];
+            uploadedImageMimeType = 'image/jpeg';
+
+            els.mealPreviewImg.src = dataUrl;
+            els.photoPlaceholder.classList.add('hidden');
+            els.photoPreviewContainer.classList.remove('hidden');
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      els.mealPhotoInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+      els.mealCameraInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
+
+      els.removePhotoBtn.addEventListener('click', () => {
+        uploadedImageBase64 = null;
+        uploadedImageMimeType = null;
+        els.mealPhotoInput.value = '';
+        els.mealCameraInput.value = '';
+        els.photoPreviewContainer.classList.add('hidden');
+        els.photoPlaceholder.classList.remove('hidden');
+      });
+
+      els.sampleMealChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          els.mealDescriptionInput.value = chip.dataset.sample;
+          els.scannerErrorBox.classList.add('hidden');
+        });
+      });
+
+      async function callGeminiMealAnalyzer(promptText, base64Img, mimeType) {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const parts = [{ text: promptText }];
+        if (base64Img && mimeType) {
+          parts.push({
+            inlineData: {
+              mimeType: mimeType,
+              data: base64Img
+            }
+          });
+        }
+
+        const payload = {
+          contents: [{ role: 'user', parts }],
+          systemInstruction: {
+            parts: [{
+              text: "You are an expert clinical nutritionist. Analyze the meal photo and/or description accurately, accounting for realistic portions and cooking oils/ghee. Return structured JSON with total calories, protein, carbs, fats, fiber, individual food items, and a short practical tip tailored to the user's goal."
+            }]
+          },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                mealName: { type: "STRING" },
+                totalCalories: { type: "NUMBER" },
+                proteinGrams: { type: "NUMBER" },
+                carbsGrams: { type: "NUMBER" },
+                fatsGrams: { type: "NUMBER" },
+                fiberGrams: { type: "NUMBER" },
+                items: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      name: { type: "STRING" },
+                      portion: { type: "STRING" },
+                      calories: { type: "NUMBER" },
+                      proteinGrams: { type: "NUMBER" }
+                    },
+                    required: ["name", "portion", "calories", "proteinGrams"]
+                  }
+                },
+                coachTip: { type: "STRING" }
+              },
+              required: ["mealName", "totalCalories", "proteinGrams", "carbsGrams", "fatsGrams", "fiberGrams", "items", "coachTip"]
+            }
+          }
+        };
+
+        const delays = [1000, 2000, 4000];
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const result = await response.json();
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error('Empty AI response');
+            return JSON.parse(rawText);
+          } catch (err) {
+            if (attempt === delays.length) throw err;
+            await new Promise(res => setTimeout(res, delays[attempt]));
+          }
+        }
+      }
+
+      els.analyzeMealBtn.addEventListener('click', async () => {
+        const desc = els.mealDescriptionInput.value.trim();
+        els.scannerErrorBox.classList.add('hidden');
+
+        if (!uploadedImageBase64 && !desc) {
+          els.scannerErrorBox.textContent = 'Please snap/upload a meal photo or enter a meal description.';
+          els.scannerErrorBox.classList.remove('hidden');
+          return;
+        }
+
+        els.analyzeMealBtn.disabled = true;
+        els.analyzeBtnIcon.classList.add('hidden');
+        els.analyzeSpinner.classList.remove('hidden');
+        els.analyzeBtnText.textContent = 'Analyzing meal...';
+
+        const goalContext = `User daily target: ${currentTargets.calories} kcal, ${currentTargets.protein}g protein, ${currentTargets.carbs}g carbs, ${currentTargets.fats}g fat.`;
+        const prompt = desc
+          ? `Analyze this meal: "${desc}". ${uploadedImageBase64 ? 'Verify portions using the attached photo.' : ''} ${goalContext}`
+          : `Identify every food item and portion in this meal photo and estimate calories and macros. ${goalContext}`;
+
+        try {
+          const estimate = await callGeminiMealAnalyzer(prompt, uploadedImageBase64, uploadedImageMimeType);
+          currentScanEstimate = estimate;
+          selectedPortionMultiplier = 1;
+          updatePortionButtonsUI();
+          renderScanResult();
+        } catch (err) {
+          els.scannerErrorBox.textContent = 'Could not analyze meal right now. Please try again.';
+          els.scannerErrorBox.classList.remove('hidden');
+        } finally {
+          els.analyzeMealBtn.disabled = false;
+          els.analyzeBtnIcon.classList.remove('hidden');
+          els.analyzeSpinner.classList.add('hidden');
+          els.analyzeBtnText.textContent = 'Scan meal nutrition';
+        }
+      });
+
+      function updatePortionButtonsUI() {
+        els.portionBtns.forEach(btn => {
+          const selected = Number(btn.dataset.mult) === selectedPortionMultiplier;
+          btn.className = selected
+            ? 'portion-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-ink shadow-xs transition'
+            : 'portion-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted transition';
+        });
+      }
+
+      els.portionBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPortionMultiplier = Number(btn.dataset.mult) || 1;
+          updatePortionButtonsUI();
+          renderScanResult();
+        });
+      });
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderScanResult() {
+        if (!currentScanEstimate) return;
+        const m = selectedPortionMultiplier;
+
+        els.scanResultCard.classList.remove('hidden');
+        els.scanMealTitle.textContent = currentScanEstimate.mealName || 'Analyzed Meal';
+        els.resCalories.textContent = Math.round((currentScanEstimate.totalCalories || 0) * m);
+        els.resProtein.textContent = `${Math.round((currentScanEstimate.proteinGrams || 0) * m)}g`;
+        els.resCarbs.textContent = `${Math.round((currentScanEstimate.carbsGrams || 0) * m)}g`;
+        els.resFats.textContent = `${Math.round((currentScanEstimate.fatsGrams || 0) * m)}g`;
+        els.resFiber.textContent = `${Math.round((currentScanEstimate.fiberGrams || 0) * m)}g`;
+        els.resCoachTip.textContent = currentScanEstimate.coachTip || '';
+
+        els.resItemsList.innerHTML = '';
+        (currentScanEstimate.items || []).forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3.5 py-2.5 bg-white tabular-nums';
+          row.innerHTML = `
+            <div class="pr-2">
+              <span class="font-semibold text-ink">${escapeHtml(item.name)}</span>
+              <span class="text-muted ml-1">(${escapeHtml(item.portion)})</span>
+            </div>
+            <div class="text-right font-semibold text-ink shrink-0">
+              ${Math.round((item.calories || 0) * m)} kcal · <span class="text-forest">${Math.round((item.proteinGrams || 0) * m)}g P</span>
+            </div>
+          `;
+          els.resItemsList.appendChild(row);
+        });
+      }
+
+      function saveDailyLog() {
+        try {
+          localStorage.setItem(todayLogKey, JSON.stringify(dailyFoodLog));
+        } catch (e) {}
+      }
+
+      els.addToLogBtn.addEventListener('click', () => {
+        if (!currentScanEstimate) return;
+        const m = selectedPortionMultiplier;
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        const entry = {
+          id: Date.now(),
+          name: `${currentScanEstimate.mealName}${m !== 1 ? ` (${m}x)` : ''}`,
+          time: timeStr,
+          calories: Math.round((currentScanEstimate.totalCalories || 0) * m),
+          protein: Math.round((currentScanEstimate.proteinGrams || 0) * m),
+          carbs: Math.round((currentScanEstimate.carbsGrams || 0) * m),
+          fats: Math.round((currentScanEstimate.fatsGrams || 0) * m),
+          fiber: Math.round((currentScanEstimate.fiberGrams || 0) * m)
+        };
+
+        dailyFoodLog.unshift(entry);
+        saveDailyLog();
+        updateScannerDashboard();
+        showToast(`Logged "${entry.name}"`);
+      });
+
+      els.clearLogBtn.addEventListener('click', () => {
+        dailyFoodLog = [];
+        saveDailyLog();
+        updateScannerDashboard();
+        showToast('Meal log cleared');
+      });
+
+      function updateScannerDashboard() {
+        const totals = dailyFoodLog.reduce(
+          (acc, item) => {
+            acc.calories += item.calories || 0;
+            acc.protein += item.protein || 0;
+            acc.carbs += item.carbs || 0;
+            acc.fats += item.fats || 0;
+            acc.fiber += item.fiber || 0;
+            return acc;
+          },
+          { calories: 0, protein: 0, carbs: 0, fats: 0, fiber: 0 }
+        );
+
+        // Nav badge
+        if (dailyFoodLog.length > 0) {
+          els.navLoggedCount.textContent = dailyFoodLog.length;
+          els.navLoggedCount.classList.remove('hidden');
+        } else {
+          els.navLoggedCount.classList.add('hidden');
+        }
+
+        const remCal = currentTargets.calories - totals.calories;
+        const pct = Math.min(100, Math.round((totals.calories / Math.max(1, currentTargets.calories)) * 100));
+
+        els.scanRemainingCal.textContent = Math.max(0, remCal).toLocaleString();
+        els.scanConsumedRatio.textContent = `${totals.calories.toLocaleString()} / ${currentTargets.calories.toLocaleString()} kcal`;
+        els.scanCalProgressBar.style.width = `${pct}%`;
+        els.scanCalProgressBar.className = remCal < 0
+          ? 'h-full bg-amber-400 rounded-full transition-all duration-300'
+          : 'h-full bg-[#34D399] rounded-full transition-all duration-300';
+
+        els.scanProProgress.textContent = `${totals.protein} / ${currentTargets.protein}g`;
+        els.scanCarbProgress.textContent = `${totals.carbs} / ${currentTargets.carbs}g`;
+        els.scanFatProgress.textContent = `${totals.fats} / ${currentTargets.fats}g`;
+        els.logFiberBadge.textContent = `Fiber: ${totals.fiber} / ${currentTargets.fiber}g`;
+
+        els.loggedMealsList.innerHTML = '';
+        if (dailyFoodLog.length === 0) {
+          els.emptyLogPlaceholder.classList.remove('hidden');
+        } else {
+          els.emptyLogPlaceholder.classList.add('hidden');
+          dailyFoodLog.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'py-3.5 flex items-center justify-between gap-3';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm text-ink truncate">${escapeHtml(item.name)}</span>
+                  <span class="text-[11px] text-muted shrink-0">${escapeHtml(item.time)}</span>
+                </div>
+                <p class="text-xs text-muted mt-0.5 tabular-nums">
+                  <span class="font-semibold text-forest">${item.calories} kcal</span> · ${item.protein}g P · ${item.carbs}g C · ${item.fats}g F
+                </p>
+              </div>
+              <button type="button" data-del-id="${item.id}" aria-label="Remove meal" class="p-1.5 rounded-xl text-muted hover:text-rose-600 hover:bg-alabaster transition shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            `;
+            row.querySelector('[data-del-id]').addEventListener('click', () => {
+              dailyFoodLog = dailyFoodLog.filter(entry => entry.id !== item.id);
+              saveDailyLog();
+              updateScannerDashboard();
+            });
+            els.loggedMealsList.appendChild(row);
+          });
+        }
+      }
+
+      // Boot on Step 2 ("Your daily plan") matching reference image
+      window.addEventListener('DOMContentLoaded', () => {
+        syncInputsFromState();
+        recalculate();
+        switchView('step2');
+      });
+    })();
+  </script>
+</body>
+</html>
